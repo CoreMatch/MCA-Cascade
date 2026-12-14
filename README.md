@@ -22,6 +22,10 @@ MCA-Cascade is a standard-library-only Go decision and client library for connec
 - [Cascade](https://github.com/CoreMatch/Cascade) — host proxy project
 - [MatchCoreArena-VelocityGate](https://github.com/CoreMatch/MatchCoreArena-VelocityGate) — Velocity-side routing plugin
 
+## Verify locally
+
+Use Go 1.24 or newer and run `go test ./...` from the project root. See the [integration fixture guide](integration/README.md) to exercise the host-side routing flow.
+
 ## Scope
 
 Host wiring belongs outside this library. MCA-Cascade is not a complete Cascade plugin and is not presented as a production deployment.

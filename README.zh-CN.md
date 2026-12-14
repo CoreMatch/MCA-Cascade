@@ -22,6 +22,10 @@ MCA-Cascade 是一个仅依赖 Go 标准库的决策与客户端库，用于把 
 - [Cascade](https://github.com/CoreMatch/Cascade) — 宿主代理项目
 - [MatchCoreArena-VelocityGate](https://github.com/CoreMatch/MatchCoreArena-VelocityGate) — Velocity 侧路由插件
 
+## 本地验证
+
+使用 Go 1.24 或更高版本，在项目根目录运行 `go test ./...`。宿主侧路由的验证步骤见[集成夹具说明](integration/README.md)。
+
 ## 适用范围
 
 宿主接线由库外负责；MCA-Cascade 不是完整的 Cascade 插件，也不作为生产部署方案呈现。
