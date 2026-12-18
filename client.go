@@ -2,6 +2,7 @@ package mcacascade
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -60,7 +61,8 @@ func NewHTTPClient(baseURL, token string, timeout time.Duration) *HTTPClient {
 		baseURL: strings.TrimRight(baseURL, "/"),
 		token:   token,
 		http: &http.Client{
-			Timeout: timeout,
+			Timeout:       timeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
 }
@@ -70,7 +72,19 @@ func (c *HTTPClient) Query(ctx context.Context, userUUID string) (*Assignment, e
 	if userUUID == "" || len(userUUID) > maxUUIDLen {
 		return nil, fmt.Errorf("%w: 非法玩家 UUID（空或过长），拒绝发起查询", ErrUnavailable)
 	}
-	endpoint := c.baseURL + "/api/matchmaking/assignment/" + url.PathEscape(userUUID)
+	return c.query(ctx, "/api/matchmaking/assignment/"+url.PathEscape(userUUID), true)
+}
+
+func (c *HTTPClient) QueryCoreAccount(ctx context.Context, account string) (*Assignment, error) {
+	decoded, err := hex.DecodeString(account)
+	if err != nil || len(decoded) != 16 || hex.EncodeToString(decoded) != account || account == strings.Repeat("0", 32) {
+		return nil, fmt.Errorf("%w: expected a compact Core account UUID", ErrUnavailable)
+	}
+	return c.query(ctx, "/api/rw/matchmaking/assignment/"+account, false)
+}
+
+func (c *HTTPClient) query(ctx context.Context, path string, legacyNotFound bool) (*Assignment, error) {
+	endpoint := c.baseURL + path
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%w: 构造请求失败: %v", ErrUnavailable, err)
@@ -84,7 +98,7 @@ func (c *HTTPClient) Query(ctx context.Context, userUUID string) (*Assignment, e
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusNotFound {
+	if legacyNotFound && resp.StatusCode == http.StatusNotFound {
 		// 未知 UUID = 无分配（1.9.1 语义），不是故障。
 		return &Assignment{}, nil
 	}

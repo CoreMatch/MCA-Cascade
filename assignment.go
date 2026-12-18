@@ -8,9 +8,7 @@ import (
 
 // Assignment 是 MCA 成局分配查询结果（GET /api/matchmaking/assignment/{uuid}
 // 响应信封的 data 段，契约 matchcorearena-business.yaml 1.9.x/1.10.x）。
-// 只保留代理路由所需字段；1.10.0 房间层的 room 字段在这里有意不消费——
-// 代理只负责把玩家送到 join_target 指向的子服，具体房间由子服上的
-// BedwarsRel-MCA 自行向 MCA 复核。
+// The RW plugin also uses the optional room code to request the exact destination.
 type Assignment struct {
 	// Assigned 为 true 表示玩家当前持有有效成局分配。
 	Assigned bool
@@ -23,6 +21,7 @@ type Assignment struct {
 	GroupID   int64
 	MatchType string
 	TeamID    string
+	Room      string
 	// JoinHost/JoinPort 是成局绑定的子服地址（MCA 侧配置了就带，
 	// 没配置则省略）。JoinHost 为空或 JoinPort <= 0 表示未携带。
 	JoinHost string
@@ -42,6 +41,7 @@ type assignmentEnvelope struct {
 		GroupID    int64  `json:"group_id"`
 		MatchType  string `json:"match_type"`
 		TeamID     string `json:"team_id"`
+		Room       string `json:"room"`
 		JoinTarget *struct {
 			Host string `json:"host"`
 			Port int    `json:"port"`
@@ -80,6 +80,7 @@ func ParseAssignmentResponse(body []byte) (*Assignment, error) {
 		GroupID:   env.Data.GroupID,
 		MatchType: env.Data.MatchType,
 		TeamID:    env.Data.TeamID,
+		Room:      env.Data.Room,
 	}
 	if env.Data.JoinTarget != nil {
 		asn.JoinHost = env.Data.JoinTarget.Host
