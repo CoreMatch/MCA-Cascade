@@ -160,3 +160,30 @@ func TestQueryContextCancel(t *testing.T) {
 		t.Fatalf("err = %v, want ErrUnavailable", err)
 	}
 }
+
+func TestOnlyCompactCoreAccountsCanEnterRWAssignment(t *testing.T) {
+	var paths []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"success":true,"data":{"assigned":false}}`))
+	}))
+	defer server.Close()
+	client := NewHTTPClient(server.URL, "ops-token", time.Second)
+	const account = "0123456789abcdef0123456789abcdef"
+	if _, err := client.QueryCoreAccount(context.Background(), account); err != nil {
+		t.Fatalf("compact Core account query failed: %v", err)
+	}
+	if len(paths) != 1 || paths[0] != "/api/rw/matchmaking/assignment/"+account {
+		t.Fatalf("Core account query path = %v", paths)
+	}
+	paths = nil
+	for _, profile := range []string{"A2F7D94C0123456789abcdef0123456789abcdef", strings.Repeat("A", 32), strings.Repeat("0", 32)} {
+		if _, err := client.QueryCoreAccount(context.Background(), profile); !errors.Is(err, ErrUnavailable) {
+			t.Errorf("Gyllir/non-account identity %q: err = %v, want ErrUnavailable", profile, err)
+		}
+	}
+	if len(paths) != 0 {
+		t.Fatalf("profile identities reached MCA assignment: %v", paths)
+	}
+}
